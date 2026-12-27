@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Report Engine</title>
+<style>
+:root { --accent: #ff3355; --accent2: #ff5566; --accent-bg: #331420; --bg: #0b0b0f; --bg2: #12121a; --bg3: #0a0a10; --border: #1e1e28; --border2: #262632; --text: #e6e6ea; --text2: #888; --text3: #666; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 12px; font-size: 14px; padding-bottom: 60px; }
+h1 { color: var(--accent); font-size: 17px; margin-bottom: 3px; font-weight: 700; }
+.subtitle { color: var(--text3); font-size: 10px; margin-bottom: 6px; }
+.env { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; margin-bottom: 12px; }
+.env.android { background: #1a3d24; color: #33cc66; }
+.env.browser { background: #332a14; color: #ffaa33; }
+.tabs { display: flex; gap: 3px; margin-bottom: 14px; background: var(--bg2); padding: 3px; border-radius: 8px; }
+.tab { flex: 1; background: transparent; border: none; color: var(--text2); padding: 9px 2px; border-radius: 6px; font-size: 10px; font-weight: 500; }
+.tab.active { background: var(--accent); color: #fff; }
+.panel { display: none; }
+.panel.active { display: block; }
+label { display: block; font-size: 11px; color: var(--text2); margin: 12px 0 6px; }
+input, select, textarea { width: 100%; background: var(--bg3); border: 1px solid var(--border2); color: var(--text); padding: 11px; border-radius: 8px; font-size: 14px; outline: none; -webkit-appearance: none; appearance: none; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+textarea { font-family: monospace; font-size: 11px; resize: vertical; min-height: 70px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+button { width: 100%; background: var(--accent); color: white; border: none; padding: 13px; border-radius: 8px; font-size: 15px; font-weight: 600; margin-top: 14px; }
+button:disabled { opacity: 0.4; }
+button.secondary { background: var(--border2); color: var(--text); padding: 9px; font-size: 13px; }
+button.danger { background: var(--accent-bg); color: var(--accent); }
+button.small { padding: 7px 11px; font-size: 11px; margin-top: 6px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 14px; }
+.stat { background: var(--bg2); padding: 10px 4px; border-radius: 8px; text-align: center; }
+.stat span { display: block; font-size: 18px; font-weight: 700; color: var(--accent); }
+.stat label { font-size: 9px; color: var(--text3); margin: 3px 0 0; }
+#log { background: var(--bg3); border-radius: 8px; padding: 10px; margin-top: 12px; height: 300px; overflow-y: auto; font-family: monospace; font-size: 10px; line-height: 1.6; border: 1px solid var(--border); }
+.log-line { padding: 2px 0; word-break: break-all; }
+.log-ok { color: #33cc66; } .log-err { color: var(--accent); } .log-warn { color: #ffaa33; } .log-info { color: #8899aa; }
+.session-item { padding: 10px; background: var(--bg3); border-radius: 8px; margin-top: 8px; border: 1px solid var(--border); }
+.session-item .top { display: flex; justify-content: space-between; align-items: center; }
+.session-item .name { font-weight: 600; font-size: 12px; }
+.session-item .preview { color: var(--text3); font-family: monospace; font-size: 9px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-item .del { background: var(--accent-bg); color: var(--accent); padding: 5px 9px; font-size: 10px; margin: 0; width: auto; border-radius: 6px; }
+.session-item .meta { display: flex; gap: 4px; margin-top: 7px; flex-wrap: wrap; }
+.badge { padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 600; }
+.badge.healthy { background: #1a3d24; color: #33cc66; }
+.badge.warn { background: #4a2b03; color: #ffaa33; }
+.badge.burned { background: #4a1e2e; color: #ff5566; }
+.badge.cool { background: #1e3a5f; color: #60a5fa; }
+.badge.info { background: var(--border2); color: var(--text2); }
+.progress-wrap { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 10px; }
+#progressBar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 0%; transition: width 0.3s; }
+.group { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+.group h3 { font-size: 13px; color: var(--accent); margin-bottom: 4px; font-weight: 600; }
+.group p { font-size: 10px; color: var(--text3); margin-bottom: 10px; line-height: 1.4; }
+.preset-btns { display: flex; gap: 5px; margin-top: 6px; }
+.preset-btns button { flex: 1; margin: 0; padding: 8px 2px; font-size: 10px; background: var(--border2); color: var(--text); }
+.theme-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0 20px; }
+.theme-swatch { aspect-ratio: 1; border-radius: 8px; cursor: pointer; border: 3px solid transparent; position: relative; }
+.theme-swatch.active { border-color: var(--text); }
+.theme-swatch::after { content: attr(data-name); position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%); font-size: 8px; color: var(--text2); white-space: nowrap; }
+.slider-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.slider-row input[type=range] { flex: 1; height: 5px; -webkit-appearance: none; appearance: none; background: var(--border2); border-radius: 3px; padding: 0; }
+.slider-row input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; background: var(--accent); border-radius: 50%; }
+.slider-row .val { min-width: 50px; text-align: center; font-family: monospace; font-size: 12px; color: var(--accent); font-weight: 600; }
+.intensity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.intensity-card { padding: 10px; border-radius: 8px; background: var(--bg3); border: 2px solid var(--border); cursor: pointer; }
+.intensity-card.active { border-color: var(--accent); background: var(--accent-bg); }
+.intensity-card .ic-title { font-size: 12px; font-weight: 600; }
+.intensity-card .ic-desc { font-size: 9px; color: var(--text3); margin-top: 3px; }
+.intensity-card.active .ic-title { color: var(--accent); }
+.file-input { padding: 10px; background: var(--bg3); border: 1px solid var(--border2); border-radius: 8px; color: var(--text); font-size: 11px; }
+.toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.toggle-row:last-child { border-bottom: none; }
+.toggle-row .lbl { font-size: 12px; color: var(--text); }
+.toggle { position: relative; width: 42px; height: 22px; background: var(--border2); border-radius: 11px; cursor: pointer; transition: background 0.2s; }
+.toggle.on { background: var(--accent); }
+.toggle::after { content: ""; position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; background: white; border-radius: 50%; transition: transform 0.2s; }
+.toggle.on::after { transform: translateX(-20px); }
+.hist-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+.hist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.hist-stat { background: var(--bg3); padding: 12px; border-radius: 8px; text-align: center; }
+.hist-stat .v { font-size: 22px; font-weight: 700; color: var(--accent); }
+.hist-stat .l { font-size: 10px; color: var(--text3); margin-top: 3px; }
+.hist-session { padding: 8px; background: var(--bg3); border-radius: 6px; margin-top: 5px; font-size: 11px; display: flex; justify-content: space-between; }
+.hist-session .date { color: var(--text3); font-family: monospace; font-size: 10px; }
+.hist-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 12px; border-bottom: 1px solid var(--border); }
+.hist-row .k { color: var(--text2); }
+.hist-row .v { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Report Engine</h1>
+<div class="subtitle">TikTok report automation</div>
+<div id="envBadge" class="env browser">...</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="run">تشغيل</button>
+  <button class="tab" data-tab="sessions">حسابات</button>
+  <button class="tab" data-tab="settings">إعدادات</button>
+  <button class="tab" data-tab="stats">إحصائيات</button>
+  <button class="tab" data-tab="logs">سجل</button>
+</div>
+
+<!-- RUN -->
+<div id="panel-run" class="panel active">
+  <label>الأهداف (سطر لكل هدف)</label>
+  <textarea id="targets" rows="3" placeholder="7411628748137759750&#10;zoyaedit602"></textarea>
+
+  <div class="row">
+    <div><label>النوع</label>
+      <select id="targetType">
+        <option value="video">فيديو</option>
+        <option value="user">حساب</option>
+      </select>
+    </div>
+    <div><label>العدد الكلي</label>
+      <input id="total" type="number" value="10" min="1">
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:10px;background:var(--bg2);border-radius:8px;border:1px solid var(--border);">
+    <div>
+      <div style="font-size:11px;color:var(--text);font-weight:600;">الإعدادات الحالية</div>
+      <div style="font-size:10px;color:var(--text3);margin-top:2px;" id="settingsPreview">—</div>
+    </div>
+    <button onclick="switchTab('settings')" style="width:auto;margin:0;padding:7px 12px;font-size:11px;">تعديل</button>
+  </div>
+
+  <button id="btnStart">ابدأ</button>
+  <button id="btnStop" class="secondary" disabled>أوقف</button>
+
+  <div class="stats">
+    <div class="stat"><span id="statOk">0</span><label>نجاح</label></div>
+    <div class="stat"><span id="statFail">0</span><label>فشل</label></div>
+    <div class="stat"><span id="statTotal">0/0</span><label>مكتمل</label></div>
+    <div class="stat"><span id="statRate">0%</span><label>النسبة</label></div>
+  </div>
+  <div class="progress-wrap"><div id="progressBar"></div></div>
+</div>
+
+<!-- SESSIONS -->
+<div id="panel-sessions" class="panel">
+  <div class="group">
+    <h3>📁 استيراد ملف</h3>
+    <p>سطر لكل حساب — name|sessionid أو sessionid فقط</p>
+    <input type="file" id="fileInput" accept=".txt" class="file-input">
+  </div>
+
+  <div class="group">
+    <h3>✏️ إضافة يدوية</h3>
+    <input id="singleName" placeholder="اسم الحساب (اختياري)">
+    <textarea id="singleCookie" rows="2" placeholder="sessionid=abc... أو abc..." style="margin-top:8px;"></textarea>
+    <button id="btnAddSingle">أضف</button>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
+    <strong style="font-size:13px;">الحسابات (<span id="sessionCount">0</span>)</strong>
+    <div style="display:flex;gap:5px;">
+      <button id="btnResetHealth" class="secondary small" style="width:auto;margin:0;">تصفير</button>
+      <button id="btnClearAll" class="danger small" style="width:auto;margin:0;">حذف الكل</button>
+    </div>
+  </div>
+  <div id="sessionList"></div>
+</div>
+
+<!-- SETTINGS -->
+<div id="panel-settings" class="panel">
+
+  <div class="group">
+    <h3>⏱ التوقيت</h3>
+    <p>تحكم كامل بالتأخيرات لتفادي الكشف.</p>
+    <label>الفاصل الرئيسي</label>
+    <div class="slider-row">
+      <input id="delaySlider" type="range" min="500" max="15000" value="3000" step="100">
+      <div class="val" id="delayVal">3.0s</div>
+    </div>
+    <label>الاهتزاز العشوائي (Jitter)</label>
+    <div class="slider-row">
+      <input id="jitterSlider" type="range" min="0" max="10000" value="1500" step="100">
+      <div class="val" id="jitterVal">1.5s</div>
+    </div>
+    <label>تأخير الإعادة</label>
+    <div class="slider-row">
+      <input id="retrySlider" type="range" min="0" max="5000" value="1000" step="100">
+      <div class="val" id="retryVal">1.0s</div>
+    </div>
+    <label>انتظار تحميل الهدف</label>
+    <div class="slider-row">
+      <input id="waitLoadSlider" type="range" min="2000" max="15000" value="5000" step="500">
+      <div class="val" id="waitLoadVal">5.0s</div>
+    </div>
+    <label>انتظار bootstrap</label>
+    <div class="slider-row">
+      <input id="waitBootSlider" type="range" min="1000" max="10000" value="3500" step="500">
+      <div class="val" id="waitBootVal">3.5s</div>
+    </div>
+  </div>
+
+  <div class="group">
+    <h3>🎨 ألوان التطبيق</h3>
+    <div class="theme-grid" id="themeGrid"></div>
+  </div>
+
+  <div class="group">
+    <h3>💥 قوة الضرب</h3>
+    <div class="intensity-grid" id="intensityGrid">
+      <div class="intensity-card" data-intensity="slow">
+        <div class="ic-title">🐢 بطيء</div>
+        <div class="ic-desc">1/حساب • 0 إعادة</div>
+      </div>
+      <div class="intensity-card active" data-intensity="normal">
+        <div class="ic-title">⚡ عادي</div>
+        <div class="ic-desc">3/حساب • 1 إعادة</div>
+      </div>
+      <div class="intensity-card" data-intensity="aggressive">
+        <div class="ic-title">🔥 عدواني</div>
+        <div class="ic-desc">5/حساب • 2 إعادة</div>
+      </div>
+      <div class="intensity-card" data-intensity="max">
+        <div class="ic-title">💀 أقصى</div>
+        <div class="ic-desc">10/حساب • 3 إعادة</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="group">
+    <h3>📢 أسباب البلاغ</h3>
+    <p>سطر لكل سبب — يتم التنويع بينها تلقائياً لتفادي الكشف.</p>
+    <textarea id="reasonsBox" rows="4" placeholder="Harassment&#10;Spam&#10;Violence"></textarea>
+    <div class="toggle-row" style="margin-top:10px;">
+      <span class="lbl">تبديل الأسباب تلقائياً</span>
+      <div class="toggle" id="tgRotateReasons"></div>
+    </div>
+  </div>
+
+  <div class="group">
+    <h3>🩺 صحة الحسابات</h3>
+    <div class="row">
+      <div><label>فشل قبل الحرق</label>
+        <input id="burnThreshold" type="number" value="3" min="1" max="20">
+      </div>
+      <div><label>مدة التبريد (دقيقة)</label>
+        <input id="cooldownMin" type="number" value="10" min="0" max="120">
+      </div>
+    </div>
+    <div class="toggle-row" style="margin-top:10px;">
+      <span class="lbl">تخطي الحسابات المحروقة</span>
+      <div class="toggle on" id="tgSkipBurned"></div>
+    </div>
+  </div>
+
+  <div class="group">
+    <h3>🛡 الحماية</h3>
+    <p>إيقاف تلقائي عند نسبة فشل عالية أو فشل متتالي.</p>
+    <div class="row">
+      <div><label>إيقاف عند فشل متتالي</label>
+        <input id="maxFailRow" type="number" value="10" min="0" max="100">
+      </div>
+      <div><label>إيقاف عند نسبة فشل %</label>
+        <input id="autoStopRate" type="number" value="0" min="0" max="100">
+      </div>
+    </div>
+    <p style="margin-top:8px;font-size:9px;">0 = معطّل</p>
+  </div>
+
+  <div class="group">
+    <h3>🔊 التنبيهات</h3>
+    <div class="toggle-row">
+      <span class="lbl">صوت عند النجاح</span>
+      <div class="toggle on" id="tgSoundOk"></div>
+    </div>
+    <div class="toggle-row">
+      <span class="lbl">صوت عند الفشل</span>
+      <div class="toggle" id="tgSoundFail"></div>
+    </div>
+    <div class="toggle-row">
+      <span class="lbl">اهتزاز عند النجاح</span>
+      <div class="toggle" id="tgVibOk"></div>
+    </div>
+    <div class="toggle-row">
+      <span class="lbl">اهتزاز عند الفشل</span>
+      <div class="toggle on" id="tgVibFail"></div>
+    </div>
+  </div>
+
+  <div class="group">
+    <h3>🕐 الجدولة</h3>
+    <p>تشغيل تلقائي في وقت محدد (يعمل فقط والتطبيق مفتوح).</p>
+    <div class="row">
+      <div><label>الوقت (HH:MM)</label>
+        <input id="scheduleTime" type="time">
+      </div>
+      <div><label>الحالة</label>
+        <input id="scheduleStatus" readonly style="color:var(--text3);font-size:11px;">
+      </div>
+    </div>
+    <button id="btnSetSchedule" class="secondary small">تعيين</button>
+    <button id="btnClearSchedule" class="secondary small">إلغاء</button>
+  </div>
+
+  <div class="group">
+    <h3>💾 البيانات</h3>
+    <button id="btnExport" class="secondary">تصدير نسخة احتياطية</button>
+    <button id="btnImport" class="secondary" style="margin-top:6px;">استيراد نسخة</button>
+    <button id="btnResetStats" class="danger" style="margin-top:6px;">تصفير الإحصائيات</button>
+  </div>
+
+  <div class="group">
+    <h3>⚙️ متقدم</h3>
+    <label>User Agent</label>
+    <select id="userAgent">
+      <option value="default">Android Chrome (افتراضي)</option>
+      <option value="iphone">iPhone Safari</option>
+      <option value="win">Windows Chrome</option>
+      <option value="mac">Mac Safari</option>
+    </select>
+    <div class="toggle-row" style="margin-top:10px;">
+      <span class="lbl">تنظيف الكوكيز كل بلاغ</span>
+      <div class="toggle on" id="tgClearCookies"></div>
+    </div>
+  </div>
+
+  <button id="btnResetSettings" class="secondary">إعادة تعيين كل الإعدادات</button>
+</div>
+
+<!-- STATS -->
+<div id="panel-stats" class="panel">
+  <div class="hist-card">
+    <div class="hist-grid">
+      <div class="hist-stat">
+        <div class="v" id="hTotalOk">0</div>
+        <div class="l">نجاح كلي</div>
+      </div>
+      <div class="hist-stat">
+        <div class="v" id="hTotalFail">0</div>
+        <div class="l">فشل كلي</div>
+      </div>
+      <div class="hist-stat">
+        <div class="v" id="hTotalReports">0</div>
+        <div class="l">إجمالي البلاغات</div>
+      </div>
+      <div class="hist-stat">
+        <div class="v" id="hRate">0%</div>
+        <div class="l">نسبة النجاح</div>
+      </div>
+    </div>
+    <div class="hist-row"><span class="k">أول استخدام</span><span class="v" id="hFirstUse">—</span></div>
+    <div class="hist-row"><span class="k">آخر استخدام</span><span class="v" id="hLastUse">—</span></div>
+    <div class="hist-row"><span class="k">عدد الجلسات</span><span class="v" id="hSessions">0</span></div>
+  </div>
+
+  <div class="hist-card">
+    <h3 style="font-size:13px;color:var(--accent);margin-bottom:8px;">🎯 أفضل الأهداف</h3>
+    <div id="topTargets"></div>
+  </div>
+
+  <div class="hist-card">
+    <h3 style="font-size:13px;color:var(--accent);margin-bottom:8px;">🏆 أفضل الحسابات</h3>
+    <div id="topAccounts"></div>
+  </div>
+
+  <div class="hist-card">
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+      <h3 style="font-size:13px;color:var(--accent);">📅 آخر الجلسات</h3>
+      <button onclick="clearHistory()" class="danger small" style="width:auto;margin:0;">مسح</button>
+    </div>
+    <div id="sessionHistory"></div>
+  </div>
+</div>
+
+<!-- LOGS -->
+<div id="panel-logs" class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <strong style="font-size:13px;">السجل</strong>
+    <button id="btnClearLog" class="secondary small" style="width:auto;margin:0;">تفريغ</button>
+  </div>
+  <div id="log"></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const IS_ANDROID = typeof AndroidBridge !== "undefined" && AndroidBridge !== null;
+
+if (IS_ANDROID) {
+  $("envBadge").className = "env android";
+  $("envBadge").textContent = "✓ وضع أندرويد — WebView";
+} else {
+  $("envBadge").className = "env browser";
+  $("envBadge").textContent = "⚠ وضع معاينة — المتصفح لا يستطيع الإرسال";
+}
+
+// ─── Constants ──────────────────────
+const THEMES = {
+  crimson: { name: "أحمر", accent: "#ff3355", accent2: "#ff5566", accentBg: "#331420" },
+  ocean:   { name: "أزرق", accent: "#3b82f6", accent2: "#60a5fa", accentBg: "#1e3a5f" },
+  emerald: { name: "أخضر", accent: "#22c55e", accent2: "#4ade80", accentBg: "#14532d" },
+  violet:  { name: "بنفسجي", accent: "#a855f7", accent2: "#c084fc", accentBg: "#3b1f5f" },
+  amber:   { name: "ذهبي", accent: "#f59e0b", accent2: "#fbbf24", accentBg: "#4a2b03" },
+};
+
+const INTENSITY = {
+  slow:       { name: "بطيء",   delayMs: 8000, maxPerAccount: 1, retries: 0, extraWait: 2000 },
+  normal:     { name: "عادي",   delayMs: 3000, maxPerAccount: 3, retries: 1, extraWait: 1500 },
+  aggressive: { name: "عدواني", delayMs: 1500, maxPerAccount: 5, retries: 2, extraWait: 800 },
+  max:        { name: "أقصى",   delayMs: 500,  maxPerAccount: 10, retries: 3, extraWait: 0 },
+};
+
+const USER_AGENTS = {
+  default: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Mobile Safari/537.36",
+  iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+  win: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36",
+  mac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+};
+
+// ─── Settings ───────────────────────
+const DEFAULT_SETTINGS = {
+  delayMs: 3000,
+  jitterMs: 1500,
+  retryDelayMs: 1000,
+  waitAfterLoad: 5000,
+  waitAfterBootstrap: 3500,
+  theme: "crimson",
+  intensity: "normal",
+  reasons: ["Harassment"],
+  rotateReasons: true,
+  burnThreshold: 3,
+  cooldownMinutes: 10,
+  skipBurned: true,
+  maxFailRow: 10,
+  autoStopRate: 0,
+  soundOnSuccess: true,
+  soundOnFail: false,
+  vibrateOnSuccess: false,
+  vibrateOnFail: true,
+  scheduledStart: "",
+  userAgent: "default",
+  clearCookiesEach: true,
+};
+
+let settings = { ...DEFAULT_SETTINGS };
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem("settings");
+    settings = { ...DEFAULT_SETTINGS, ...(raw ? JSON.parse(raw) : {}) };
+  } catch { settings = { ...DEFAULT_SETTINGS }; }
+  applySettings();
+}
+function saveSettings() {
+  try { localStorage.setItem("settings", JSON.stringify(settings)); } catch {}
+}
+
+function setToggle(id, on) {
+  const el = $(id);
+  if (!el) return;
+  el.classList.toggle("on", !!on);
+}
+
+function applySettings() {
+  const t = THEMES[settings.theme] || THEMES.crimson;
+  const root = document.documentElement;
+  root.style.setProperty("--accent", t.accent);
+  root.style.setProperty("--accent2", t.accent2);
+  root.style.setProperty("--accent-bg", t.accentBg);
+
+  // Sliders
+  $("delaySlider").value = settings.delayMs;
+  $("delayVal").textContent = (settings.delayMs / 1000).toFixed(1) + "s";
+  $("jitterSlider").value = settings.jitterMs;
+  $("jitterVal").textContent = (settings.jitterMs / 1000).toFixed(1) + "s";
+  $("retrySlider").value = settings.retryDelayMs;
+  $("retryVal").textContent = (settings.retryDelayMs / 1000).toFixed(1) + "s";
+  $("waitLoadSlider").value = settings.waitAfterLoad;
+  $("waitLoadVal").textContent = (settings.waitAfterLoad / 1000).toFixed(1) + "s";
+  $("waitBootSlider").value = settings.waitAfterBootstrap;
+  $("waitBootVal").textContent = (settings.waitAfterBootstrap / 1000).toFixed(1) + "s";
+
+  // Inputs
+  $("burnThreshold").value = settings.burnThreshold;
+  $("cooldownMin").value = settings.cooldownMinutes;
+  $("maxFailRow").value = settings.maxFailRow;
+  $("autoStopRate").value = settings.autoStopRate;
+  $("reasonsBox").value = settings.reasons.join("\n");
+  $("scheduleTime").value = settings.scheduledStart;
+  $("userAgent").value = settings.userAgent;
+
+  // Theme swatches
+  document.querySelectorAll(".theme-swatch").forEach(el => el.classList.toggle("active", el.dataset.theme === settings.theme));
+  document.querySelectorAll(".intensity-card").forEach(el => el.classList.toggle("active", el.dataset.intensity === settings.intensity));
+
+  // Toggles
+  setToggle("tgRotateReasons", settings.rotateReasons);
+  setToggle("tgSkipBurned", settings.skipBurned);
+  setToggle("tgSoundOk", settings.soundOnSuccess);
+  setToggle("tgSoundFail", settings.soundOnFail);
+  setToggle("tgVibOk", settings.vibrateOnSuccess);
+  setToggle("tgVibFail", settings.vibrateOnFail);
+  setToggle("tgClearCookies", settings.clearCookiesEach);
+
+  // Preview
+  const inten = INTENSITY[settings.intensity];
+  $("settingsPreview").textContent = `⏱ ${(settings.delayMs/1000).toFixed(1)}s • 🎨 ${t.name} • 💥 ${inten.name} • 📢 ${settings.reasons.length} سبب`;
+
+  // Schedule status
+  updateScheduleStatus();
+}
+
+function buildThemeGrid() {
+  const grid = $("themeGrid");
+  grid.innerHTML = "";
+  for (const [key, t] of Object.entries(THEMES)) {
+    const div = document.createElement("div");
+    div.className = "theme-swatch";
+    div.dataset.theme = key;
+    div.dataset.name = t.name;
+    div.style.background = `linear-gradient(135deg, ${t.accent}, ${t.accent2})`;
+    div.onclick = () => {
+      settings.theme = key;
+      saveSettings(); applySettings();
+      addLog("ok", `الثيم: ${t.name}`);
+    };
+    grid.appendChild(div);
+  }
+}
+
+// Sliders wiring
+const sliderMap = {
+  delaySlider: ["delayMs", "delayVal"],
+  jitterSlider: ["jitterMs", "jitterVal"],
+  retrySlider: ["retryDelayMs", "retryVal"],
+  waitLoadSlider: ["waitAfterLoad", "waitLoadVal"],
+  waitBootSlider: ["waitAfterBootstrap", "waitBootVal"],
+};
+for (const [id, [key, valId]] of Object.entries(sliderMap)) {
+  $(id).oninput = (e) => {
+    settings[key] = parseInt(e.target.value);
+    $(valId).textContent = (settings[key] / 1000).toFixed(1) + "s";
+    saveSettings(); applySettings();
+  };
+}
+
+// Number inputs
+["burnThreshold", "cooldownMin", "maxFailRow", "autoStopRate"].forEach(id => {
+  $(id).oninput = (e) => {
+    const key = { burnThreshold: "burnThreshold", cooldownMin: "cooldownMinutes", maxFailRow: "maxFailRow", autoStopRate: "autoStopRate" }[id];
+    settings[key] = parseInt(e.target.value) || 0;
+    saveSettings();
+  };
+});
+
+// Reasons
+$("reasonsBox").oninput = (e) => {
+  const lines = e.target.value.split("\n").map(l => l.trim()).filter(Boolean);
+  settings.reasons = lines.length ? lines : ["Harassment"];
+  saveSettings(); applySettings();
+};
+
+// Toggles wiring
+const toggleMap = {
+  tgRotateReasons: "rotateReasons",
+  tgSkipBurned: "skipBurned",
+  tgSoundOk: "soundOnSuccess",
+  tgSoundFail: "soundOnFail",
+  tgVibOk: "vibrateOnSuccess",
+  tgVibFail: "vibrateOnFail",
+  tgClearCookies: "clearCookiesEach",
+};
+for (const [id, key] of Object.entries(toggleMap)) {
+  $(id).onclick = () => {
+    settings[key] = !settings[key];
+    setToggle(id, settings[key]);
+    saveSettings(); applySettings();
+  };
+}
+
+// Intensity cards
+document.querySelectorAll(".intensity-card").forEach(card => {
+  card.onclick = () => {
+    settings.intensity = card.dataset.intensity;
+    settings.delayMs = INTENSITY[settings.intensity].delayMs;
+    saveSettings(); applySettings();
+    addLog("ok", `قوة الضرب: ${INTENSITY[settings.intensity].name}`);
+  };
+});
+
+// User agent
+$("userAgent").onchange = (e) => {
+  settings.userAgent = e.target.value;
+  saveSettings();
+};
+
+// Schedule
+function updateScheduleStatus() {
+  $("scheduleStatus").value = settings.scheduledStart ? `نشط — ${settings.scheduledStart}` : "معطّل";
+}
+$("btnSetSchedule").onclick = () => {
+  const t = $("scheduleTime").value;
+  if (!t) return addLog("err", "أدخل الوقت أولاً");
+  settings.scheduledStart = t;
+  saveSettings(); applySettings();
+  addLog("ok", `الجدولة: ${t} يومياً`);
+};
+$("btnClearSchedule").onclick = () => {
+  settings.scheduledStart = "";
+  saveSettings(); applySettings();
+  addLog("info", "تم إلغاء الجدولة");
+};
+
+// Reset
+$("btnResetSettings").onclick = () => {
+  if (!confirm("إعادة تعيين كل الإعدادات؟")) return;
+  settings = { ...DEFAULT_SETTINGS };
+  saveSettings(); applySettings();
+  addLog("info", "تم إعادة تعيين الإعدادات");
+};
+
+// ─── Tabs ───────────────────────────
+function switchTab(name) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  $("panel-" + name).classList.add("active");
+  if (name === "stats") renderStats();
+}
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.onclick = () => switchTab(tab.dataset.tab);
+});
+
+// ─── Log ────────────────────────────
+let logLines = [];
+function addLog(level, text) {
+  const t = new Date().toLocaleTimeString("ar-IQ", { hour12: false });
+  const line = `[${t}] ${text}`;
+  logLines.push({ level, text: line });
+  if (logLines.length > 500) logLines = logLines.slice(-500);
+  try { localStorage.setItem("log", JSON.stringify(logLines)); } catch {}
+  const box = $("log");
+  const el = document.createElement("div");
+  el.className = "log-line log-" + level;
+  el.textContent = line;
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+}
+function loadLog() {
+  try {
+    logLines = JSON.parse(localStorage.getItem("log") || "[]");
+    const box = $("log");
+    box.innerHTML = "";
+    logLines.forEach(l => {
+      const el = document.createElement("div");
+      el.className = "log-line log-" + l.level;
+      el.textContent = l.text;
+      box.appendChild(el);
+    });
+    box.scrollTop = box.scrollHeight;
+  } catch { logLines = []; }
+}
+$("btnClearLog").onclick = () => {
+  logLines = [];
+  try { localStorage.removeItem("log"); } catch {}
+  $("log").innerHTML = "";
+};
+
+// ─── Audio ──────────────────────────
+let audioCtx = null;
+function playSound(type) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    if (type === "success") {
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.setValueAtTime(880, now + 0.08);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+      osc.start(now); osc.stop(now + 0.25);
+    } else {
+      osc.frequency.setValueAtTime(220, now);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+      osc.start(now); osc.stop(now + 0.35);
+    }
+  } catch {}
+}
+
+function vibrate(ms) {
+  try {
+    if (IS_ANDROID && AndroidBridge && AndroidBridge.vibrate) AndroidBridge.vibrate(ms);
+  } catch {}
+}
+
+// ─── History ────────────────────────
+let history = {
+  totalOk: 0, totalFail: 0, totalReports: 0,
+  firstUse: 0, lastUse: 0,
+  sessions: [],
+  targets: {},
+  accounts: {},
+};
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem("history");
+    if (raw) history = { ...history, ...JSON.parse(raw) };
+  } catch {}
+}
+function saveHistory() {
+  try { localStorage.setItem("history", JSON.stringify(history)); } catch {}
+}
+function recordRun({ ok, fail, target, accountName, accountOk, accountFail }) {
+  history.totalOk += ok;
+  history.totalFail += fail;
+  history.totalReports += ok + fail;
+  if (!history.firstUse) history.firstUse = Date.now();
+  history.lastUse = Date.now();
+  history.sessions.unshift({
+    date: new Date().toISOString(),
+    ok, fail, target, account: accountName, accountOk, accountFail,
+  });
+  if (history.sessions.length > 50) history.sessions = history.sessions.slice(0, 50);
+  if (target) {
+    history.targets[target] = (history.targets[target] || 0) + ok + fail;
+  }
+  if (accountName) {
+    if (!history.accounts[accountName]) history.accounts[accountName] = { ok: 0, fail: 0 };
+    history.accounts[accountName].ok += accountOk || 0;
+    history.accounts[accountName].fail += accountFail || 0;
+  }
+  saveHistory();
+}
+
+function renderStats() {
+  $("hTotalOk").textContent = history.totalOk;
+  $("hTotalFail").textContent = history.totalFail;
+  $("hTotalReports").textContent = history.totalReports;
+  const rate = history.totalReports ? ((history.totalOk / history.totalReports) * 100).toFixed(1) + "%" : "0%";
+  $("hRate").textContent = rate;
+  $("hFirstUse").textContent = history.firstUse ? new Date(history.firstUse).toLocaleDateString("ar-IQ") : "—";
+  $("hLastUse").textContent = history.lastUse ? new Date(history.lastUse).toLocaleDateString("ar-IQ") : "—";
+  $("hSessions").textContent = history.sessions.length;
+
+  // Top targets
+  const targets = Object.entries(history.targets).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $("topTargets").innerHTML = targets.length
+    ? targets.map(([t, c]) => `<div class="hist-row"><span class="k">${t.slice(0, 20)}</span><span class="v">${c} بلاغ</span></div>`).join("")
+    : '<div style="color:var(--text3);font-size:11px;">لا توجد بيانات</div>';
+
+  // Top accounts
+  const accounts = Object.entries(history.accounts).map(([n, d]) => ({
+    name: n, ok: d.ok, fail: d.fail,
+    rate: (d.ok + d.fail) ? (d.ok / (d.ok + d.fail) * 100) : 0
+  })).sort((a, b) => b.rate - a.rate).slice(0, 5);
+  $("topAccounts").innerHTML = accounts.length
+    ? accounts.map(a => `<div class="hist-row"><span class="k">${a.name}</span><span class="v">${a.ok}✓ / ${a.fail}✗ (${a.rate.toFixed(0)}%)</span></div>`).join("")
+    : '<div style="color:var(--text3);font-size:11px;">لا توجد بيانات</div>';
+
+  // Sessions
+  $("sessionHistory").innerHTML = history.sessions.length
+    ? history.sessions.slice(0, 15).map(s => {
+        const d = new Date(s.date);
+        const time = d.toLocaleString("ar-IQ", { dateStyle: "short", timeStyle: "short" });
+        return `<div class="hist-session"><span class="date">${time}</span><span><span style="color:#33cc66;">✓${s.ok}</span> <span style="color:#ff5566;">✗${s.fail}</span></span></div>`;
+      }).join("")
+    : '<div style="color:var(--text3);font-size:11px;">لا توجد جلسات</div>';
+}
+
+function clearHistory() {
+  if (!confirm("مسح كل الإحصائيات؟")) return;
+  history = { totalOk: 0, totalFail: 0, totalReports: 0, firstUse: 0, lastUse: 0, sessions: [], targets: {}, accounts: {} };
+  saveHistory();
+  renderStats();
+  addLog("info", "تم مسح الإحصائيات");
+}
+window.clearHistory = clearHistory;
+
+$("btnResetStats").onclick = clearHistory;
+
+// ─── Export / Import ────────────────
+$("btnExport").onclick = () => {
+  const backup = {
+    version: 1,
+    date: new Date().toISOString(),
+    settings,
+    sessions: state.sessions,
+    history,
+  };
+  const json = JSON.stringify(backup, null, 2);
+  const win = window.open("", "_blank");
+  if (win) {
+    win.document.write(`<html dir="rtl"><body style="background:#0b0b0f;color:#e6e6ea;font-family:monospace;padding:20px;"><h3 style="color:#ff3355;">نسخة احتياطية — انسخ الكل واحفظه</h3><textarea style="width:100%;height:70vh;background:#0a0a10;color:#e6e6ea;border:1px solid #262632;border-radius:8px;padding:10px;font-family:monospace;font-size:11px;" onclick="this.select()">${json.replace(/</g, "&lt;")}</textarea></body></html>`);
+    win.document.close();
+  } else {
+    // fallback — copy to clipboard
+    navigator.clipboard.writeText(json).then(() => {
+      addLog("ok", "تم نسخ النسخة الاحتياطية للحافظة");
+    }).catch(() => {
+      addLog("err", "فشل التصدير — حاول مرة أخرى");
+    });
+  }
+  addLog("ok", "تم فتح نافذة التصدير");
+};
+
+$("btnImport").onclick = () => {
+  const jsonStr = prompt("الصق النسخة الاحتياطية (JSON):");
+  if (!jsonStr) return;
+  try {
+    const backup = JSON.parse(jsonStr);
+    if (backup.settings) {
+      settings = { ...DEFAULT_SETTINGS, ...backup.settings };
+      saveSettings(); applySettings();
+    }
+    if (backup.sessions) {
+      state.sessions = backup.sessions.map(s => ({
+        ...s,
+        health: s.health || { ok: 0, fail: 0, consecutiveFail: 0, burned: false, burnedAt: 0 },
+      }));
+      saveSessions(); renderSessions();
+    }
+    if (backup.history) {
+      history = { ...history, ...backup.history };
+      saveHistory();
+    }
+    addLog("ok", "تم الاستيراد بنجاح");
+    switchTab("run");
+  } catch (e) {
+    addLog("err", "خطأ في JSON: " + e.message);
+  }
+};
+
+// ─── Sessions ───────────────────────
+const state = {
+  running: false, stopRequested: false,
+  sessions: [],
+  ok: 0, fail: 0, completed: 0, total: 0, startedAt: 0,
+  accountUsage: {},
+  consecutiveRunFail: 0,
+};
+
+function loadSessions() {
+  try {
+    let raw;
+    if (IS_ANDROID) raw = AndroidBridge.loadSessions();
+    else raw = localStorage.getItem("sessions");
+    state.sessions = JSON.parse(raw || "[]").map(s => ({
+      ...s,
+      health: s.health || { ok: 0, fail: 0, consecutiveFail: 0, burned: false, burnedAt: 0 },
+    }));
+    // تأكد من وجود burnedAt
+    state.sessions.forEach(s => {
+      if (s.health.burnedAt === undefined) s.health.burnedAt = 0;
+    });
+  } catch { state.sessions = []; }
+  renderSessions();
+}
+function saveSessions() {
+  const s = JSON.stringify(state.sessions);
+  try {
+    if (IS_ANDROID) AndroidBridge.saveSessions(s);
+    else localStorage.setItem("sessions", s);
+  } catch {}
+}
+
+function healthBadge(h) {
+  if (h.burned) {
+    const mins = Math.floor((Date.now() - (h.burnedAt || 0)) / 60000);
+    const left = Math.max(0, settings.cooldownMinutes - mins);
+    if (left > 0) return `<span class="badge burned">🔥 محروق (${left}د)</span>`;
+    return `<span class="badge cool">❄️ تبريد</span>`;
+  }
+  if (h.consecutiveFail >= 2) return '<span class="badge warn">⚠ تحذير</span>';
+  if (h.ok > 0 && h.consecutiveFail === 0) return '<span class="badge healthy">✓ صحي</span>';
+  return '<span class="badge info">جديد</span>';
+}
+
+function renderSessions() {
+  $("sessionCount").textContent = state.sessions.length;
+  const list = $("sessionList");
+  list.innerHTML = "";
+  state.sessions.forEach(s => {
+    const h = s.health;
+    const total = h.ok + h.fail;
+    const rate = total ? ((h.ok / total) * 100).toFixed(0) + "%" : "—";
+    const div = document.createElement("div");
+    div.className = "session-item";
+    div.innerHTML = `
+      <div class="top">
+        <div style="flex:1;overflow:hidden;">
+          <div class="name">${s.name}</div>
+          <div class="preview">${s.cookie.slice(0, 50)}${s.cookie.length > 50 ? "..." : ""}</div>
+        </div>
+        <button class="del">حذف</button>
+      </div>
+      <div class="meta">
+        ${healthBadge(h)}
+        <span class="badge info">✓ ${h.ok}</span>
+        <span class="badge info">✗ ${h.fail}</span>
+        <span class="badge info">${rate}</span>
+      </div>
+    `;
+    div.querySelector(".del").onclick = () => {
+      state.sessions = state.sessions.filter(x => x.id !== s.id);
+      saveSessions(); renderSessions();
+    };
+    list.appendChild(div);
+  });
+}
+
+function isAccountAvailable(s) {
+  if (!s.health.burned) return true;
+  const cooldownMs = settings.cooldownMinutes * 60 * 1000;
+  const elapsed = Date.now() - (s.health.burnedAt || 0);
+  if (elapsed >= cooldownMs) {
+    // Auto-unburn
+    s.health.burned = false;
+    s.health.consecutiveFail = 0;
+    s.health.burnedAt = 0;
+    saveSessions();
+    return true;
+  }
+  return false;
+}
+
+$("btnAddSingle").onclick = () => {
+  let cookie = $("singleCookie").value.trim();
+  const name = $("singleName").value.trim() || ("acc_" + (state.sessions.length + 1));
+  if (!cookie) return;
+  if (!cookie.includes("=")) cookie = "sessionid=" + cookie;
+  state.sessions.push({
+    id: Date.now() + "_" + Math.random(),
+    name, cookie,
+    health: { ok: 0, fail: 0, consecutiveFail: 0, burned: false, burnedAt: 0 },
+  });
+  saveSessions();
+  $("singleName").value = ""; $("singleCookie").value = "";
+  renderSessions();
+  addLog("ok", "تم إضافة " + name);
+};
+
+$("fileInput").onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+  let added = 0;
+  for (const line of lines) {
+    let name, cookie;
+    if (line.includes("|")) {
+      const p = line.split("|");
+      name = p[0].trim(); cookie = p.slice(1).join("|").trim();
+    } else {
+      name = "acc_" + (state.sessions.length + 1);
+      cookie = line;
+    }
+    if (!cookie.includes("=")) cookie = "sessionid=" + cookie;
+    state.sessions.push({
+      id: Date.now() + "_" + Math.random(),
+      name, cookie,
+      health: { ok: 0, fail: 0, consecutiveFail: 0, burned: false, burnedAt: 0 },
+    });
+    added++;
+  }
+  saveSessions(); renderSessions();
+  addLog("ok", "تم استيراد " + added + " حساب");
+  e.target.value = "";
+};
+
+$("btnClearAll").onclick = () => {
+  if (!confirm("حذف كل الحسابات؟")) return;
+  state.sessions = [];
+  saveSessions(); renderSessions();
+};
+
+$("btnResetHealth").onclick = () => {
+  if (!confirm("تصفير صحة كل الحسابات؟")) return;
+  state.sessions.forEach(s => {
+    s.health = { ok: 0, fail: 0, consecutiveFail: 0, burned: false, burnedAt: 0 };
+  });
+  saveSessions(); renderSessions();
+  addLog("ok", "تم تصفير صحة الحسابات");
+};
+
+// ─── Progress ───────────────────────
+function updateProgress() {
+  $("statOk").textContent = state.ok;
+  $("statFail").textContent = state.fail;
+  $("statTotal").textContent = state.completed + "/" + state.total;
+  const rate = state.completed ? ((state.ok / state.completed) * 100).toFixed(1) : "0";
+  $("statRate").textContent = rate + "%";
+  $("progressBar").style.width = (state.total ? (state.completed / state.total * 100) : 0) + "%";
+}
+
+// ─── Worker ─────────────────────────
+let resolveWorker = null;
+window.__onWorkerResult = (v) => {
+  if (resolveWorker) { const r = resolveWorker; resolveWorker = null; r(v); }
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function evalInWorker(js) {
+  return new Promise(resolve => {
+    resolveWorker = resolve;
+    AndroidBridge.evalWorker(js);
+    setTimeout(() => { if (resolveWorker) resolveWorker(null); }, 8000);
+  });
+}
+
+// ─── Report ─────────────────────────
+async function doReport(session, target, config, reason) {
+  if (settings.clearCookiesEach) {
+    AndroidBridge.clearCookies();
+    await sleep(150);
+  }
+  AndroidBridge.setCookies(session.cookie);
+  await sleep(150);
+
+  AndroidBridge.loadWorker("https://www.tiktok.com/");
+  await sleep(settings.waitAfterBootstrap);
+
+  const url = config.targetType === "video"
+    ? "https://www.tiktok.com/@_/video/" + target
+    : "https://www.tiktok.com/@" + target;
+  AndroidBridge.loadWorker(url);
+  await sleep(settings.waitAfterLoad);
+
+  const hookScript = `
+    (function(){
+      if (window.__hooked) return;
+      window.__hooked = true;
+      window.__captured = null;
+      const origFetch = window.fetch;
+      window.fetch = async function(...a){
+        const r = await origFetch.apply(this, a);
+        try {
+          const u = typeof a[0] === "string" ? a[0] : (a[0] && a[0].url) || "";
+          if (u.indexOf("mssdk-sg.tiktok.com/web/report") >= 0) {
+            const t = await r.clone().text();
+            window.__captured = { status: r.status, body: t };
+          }
+        } catch(e){}
+        return r;
+      };
+      const origOpen = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function(m, u){
+        this.addEventListener("load", function(){
+          try {
+            if (u && u.indexOf("mssdk-sg.tiktok.com/web/report") >= 0) {
+              window.__captured = { status: this.status, body: this.responseText };
+            }
+          } catch(e){}
+        });
+        return origOpen.apply(this, arguments);
+      };
+    })();
+  `;
+  AndroidBridge.evalWorker(hookScript);
+  await sleep(400);
+
+  const clickScript = `
+    (async function(){
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const clickAny = async (sels) => {
+        for (const s of sels) {
+          const el = document.querySelector(s);
+          if (el && el.offsetParent) { el.click(); return true; }
+        }
+        return false;
+      };
+      await clickAny(['[data-e2e="video-more"]', '[data-e2e="more-button"]', '[data-e2e="user-more"]', 'button[aria-label*="More"]', 'button[aria-label*="more"]']);
+      await sleep(1200);
+      let reportEl = [...document.querySelectorAll('*')].find(e => /report|إبلاغ|بلاغ/i.test(e.textContent||"") && e.offsetParent && e.children.length < 3);
+      if (!reportEl) {
+        await clickAny(['[data-e2e="share-button"]', 'button[aria-label*="Share"]', 'button[aria-label*="share"]']);
+        await sleep(1500);
+        reportEl = [...document.querySelectorAll('*')].find(e => /report|إبلاغ|بلاغ/i.test(e.textContent||"") && e.offsetParent && e.children.length < 3);
+      }
+      if (reportEl) reportEl.click();
+      await sleep(1800);
+      const reasonEl = [...document.querySelectorAll('*')].find(e => e.textContent && e.textContent.trim() === ${JSON.stringify(reason)} && e.offsetParent);
+      if (reasonEl) reasonEl.click();
+      await sleep(1500);
+      const submitEl = document.querySelector('[data-e2e="report-submit"]') ||
+        [...document.querySelectorAll('button')].find(e => /submit|send|إرسال|report/i.test(e.textContent||"") && !/إبلاغ/i.test(e.textContent||""));
+      if (submitEl) submitEl.click();
+    })();
+  `;
+  AndroidBridge.evalWorker(clickScript);
+
+  for (let i = 0; i < 25; i++) {
+    await sleep(500);
+    const raw = await evalInWorker("window.__captured || null");
+    if (raw && raw.status && raw.status > 0) return raw;
+  }
+  return { status: 0, body: "" };
+}
+
+// ─── Schedule checker ───────────────
+let lastScheduleFired = "";
+setInterval(() => {
+  if (!settings.scheduledStart) return;
+  if (state.running) return;
+  const now = new Date();
+  const hhmm = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
+  if (hhmm !== settings.scheduledStart) return;
+  const key = now.toDateString() + " " + hhmm;
+  if (lastScheduleFired === key) return;
+  lastScheduleFired = key;
+  addLog("info", "⏰ الجدولة — بدء تلقائي");
+  if (typeof $("btnStart").onclick === "function") $("btnStart").onclick();
+}, 30000);
+
+// ─── Main run ───────────────────────
+$("btnStart").onclick = async () => {
+  if (state.running) return;
+  if (!state.sessions.length) return addLog("err", "لا توجد حسابات");
+
+  const targets = $("targets").value.split("\n").map(l => l.trim()).filter(Boolean);
+  if (!targets.length) return addLog("err", "أدخل هدف واحد على الأقل");
+
+  if (!IS_ANDROID) {
+    addLog("warn", "وضع معاينة — المتصفح لا يستطيع إرسال البلاغات");
+    return;
+  }
+
+  // Apply user agent
+  const ua = USER_AGENTS[settings.userAgent] || USER_AGENTS.default;
+  if (AndroidBridge.setUserAgent) AndroidBridge.setUserAgent(ua);
+
+  const intensity = INTENSITY[settings.intensity];
+  const config = { targetType: $("targetType").value };
+  const reasons = settings.reasons.length ? settings.reasons : ["Harassment"];
+
+  state.running = true;
+  state.stopRequested = false;
+  state.ok = 0; state.fail = 0; state.completed = 0;
+  state.total = parseInt($("total").value) || 1;
+  state.startedAt = Date.now();
+  state.accountUsage = {};
+  state.consecutiveRunFail = 0;
+
+  $("btnStart").disabled = true;
+  $("btnStop").disabled = false;
+  updateProgress();
+  addLog("info", `بدء — ${state.total} بلاغ • ${targets.length} هدف • ${reasons.length} سبب • ${intensity.name}`);
+
+  let targetIdx = 0;
+  let reasonIdx = 0;
+
+  for (let i = 0; i < state.total && !state.stopRequested; i++) {
+    // Pick account
+    let sess = null;
+    for (let t = 0; t < state.sessions.length; t++) {
+      const cand = state.sessions[(targetIdx + t) % state.sessions.length];
+      if ((state.accountUsage[cand.id] || 0) >= intensity.maxPerAccount) continue;
+      if (settings.skipBurned && !isAccountAvailable(cand)) continue;
+      sess = cand;
+      targetIdx = (targetIdx + t + 1) % state.sessions.length;
+      break;
+    }
+    if (!sess) { addLog("warn", "لا توجد حسابات متاحة — إيقاف"); break; }
+
+    state.accountUsage[sess.id] = (state.accountUsage[sess.id] || 0) + 1;
+    const target = targets[i % targets.length];
+    const reason = settings.rotateReasons
+      ? reasons[reasonIdx++ % reasons.length]
+      : reasons[0];
+
+    addLog("info", `[${i+1}/${state.total}] ${sess.name} → ${target.slice(0,20)} • "${reason}"`);
+
+    let ok = false;
+    for (let attempt = 0; attempt <= intensity.retries && !ok && !state.stopRequested; attempt++) {
+      if (attempt > 0) {
+        addLog("warn", `↻ إعادة ${attempt}/${intensity.retries}`);
+        if (settings.retryDelayMs > 0) await sleep(settings.retryDelayMs);
+      }
+      try {
+        const res = await doReport(sess, target, config, reason);
+        const body = typeof res.body === "string" ? res.body : JSON.stringify(res.body || "");
+        ok = res.status === 200 && body.includes("maigc");
+        if (ok) {
+          state.ok++;
+          sess.health.ok++;
+          sess.health.consecutiveFail = 0;
+          addLog("ok", `${sess.name} ✓`);
+          if (settings.soundOnSuccess) playSound("success");
+          if (settings.vibrateOnSuccess) vibrate(80);
+          break;
+        } else {
+          addLog("warn", `${sess.name} ✗ ${res.status}`);
+        }
+      } catch (e) {
+        addLog("err", `${sess.name} → ${e.message}`);
+      }
+    }
+
+    if (ok) {
+      state.consecutiveRunFail = 0;
+    } else {
+      state.fail++;
+      state.consecutiveRunFail++;
+      sess.health.fail++;
+      sess.health.consecutiveFail++;
+      if (settings.soundOnFail) playSound("fail");
+      if (settings.vibrateOnFail) vibrate(200);
+      if (sess.health.consecutiveFail >= settings.burnThreshold) {
+        sess.health.burned = true;
+        sess.health.burnedAt = Date.now();
+        addLog("warn", `🔥 ${sess.name} انحرق — تبريد ${settings.cooldownMinutes}د`);
+      }
+    }
+    saveSessions();
+
+    state.completed++;
+    updateProgress();
+
+    // Safety stops
+    if (settings.maxFailRow > 0 && state.consecutiveRunFail >= settings.maxFailRow) {
+      addLog("err", `🛑 توقف — ${state.consecutiveRunFail} فشل متتالي`);
+      break;
+    }
+    if (settings.autoStopRate > 0 && state.completed >= 5) {
+      const rate = (state.fail / state.completed) * 100;
+      if (rate >= settings.autoStopRate) {
+        addLog("err", `🛑 توقف — نسبة الفشل ${rate.toFixed(1)}%`);
+        break;
+      }
+    }
+
+    if (i < state.total - 1 && !state.stopRequested) {
+      const jitter = Math.random() * settings.jitterMs;
+      const wait = settings.delayMs + jitter;
+      if (wait > 0) await sleep(wait);
+    }
+  }
+
+  state.running = false;
+  $("btnStart").disabled = false;
+  $("btnStop").disabled = true;
+
+  // Record history
+  recordRun({
+    ok: state.ok, fail: state.fail,
+    target: targets[0],
+    accountName: state.sessions[0]?.name || "",
+    accountOk: state.ok, accountFail: state.fail,
+  });
+
+  addLog("ok", `انتهى — نجاح ${state.ok}، فشل ${state.fail}`);
+  renderSessions();
+};
+
+$("btnStop").onclick = () => {
+  state.stopRequested = true;
+  addLog("warn", "طلب إيقاف...");
+};
+
+// ─── Init ───────────────────────────
+buildThemeGrid();
+loadSettings();
+loadSessions();
+loadLog();
+loadHistory();
+addLog("info", IS_ANDROID ? "جاهز — وضع أندرويد" : "جاهز (معاينة)");
+</script>
+</body>
+</html>
